@@ -30,7 +30,9 @@
       "--wrap=rename",
       "--wrap=rmdir",
       "--wrap=_open_r",
-      "--wrap=fsFsGetFileTimeStampRaw"
+      "--wrap=fsFsGetFileTimeStampRaw",
+      "--wrap=fsFileWrite",
+      "--wrap=fsFileSetSize"
     ]
   },
   "relocation-model": "pic",
