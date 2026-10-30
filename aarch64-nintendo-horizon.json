@@ -28,7 +28,9 @@
       "--wrap=threadCreate",
       "--wrap=fchmod",
       "--wrap=rename",
-      "--wrap=rmdir"
+      "--wrap=rmdir",
+      "--wrap=_open_r",
+      "--wrap=fsFsGetFileTimeStampRaw"
     ]
   },
   "relocation-model": "pic",
