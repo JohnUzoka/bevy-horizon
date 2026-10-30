@@ -32,7 +32,8 @@
       "--wrap=_open_r",
       "--wrap=fsFsGetFileTimeStampRaw",
       "--wrap=fsFileWrite",
-      "--wrap=fsFileSetSize"
+      "--wrap=fsFileSetSize",
+      "--wrap=fcntl"
     ]
   },
   "relocation-model": "pic",
