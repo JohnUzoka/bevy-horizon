@@ -1,0 +1,38 @@
+nvk: enable FP helper invocation memory loads on Switch
+
+For mesa-switch (https://github.com/danfromtico/mesa-switch, by danfromtico and NaGaa95; MIT)
+at 606441c9, after 0001-0024. scripts/build_nvk.sh applies it; this text before the first
+"diff --git" line is ignored by git apply. Proposed upstream as danfromtico/mesa-switch#13.
+
+mesa-switch skips NVK's NVK_MME_SET_PRIV_REG write that clears bit 3 of
+gr_gpcs_tpcs_sm_disp_ctrl (0x419f78) on Horizon. Without it, fragment shader helper
+invocations cannot load from memory and read whatever their destination registers held.
+Bevy's clustered forward shader bounds its point and spot light loops with counts loaded
+from a storage buffer, so in a helper lane a stale count can run the loop for up to 2^32
+iterations; the warp never retires and the channel is lost (fifo idle timeout) on the first
+lit StandardMaterial mesh draw.
+
+Horizon accepts the write through the same SET_FALCON04 firmware call NVN uses. The next
+write in the function, bit 14 of the warp ESR report mask (0x419e44), is refused with a
+channel error naming the register, so it stays skipped.
+
+diff --git a/src/nouveau/vulkan/nvk_cmd_draw.c b/src/nouveau/vulkan/nvk_cmd_draw.c
+--- a/src/nouveau/vulkan/nvk_cmd_draw.c
++++ b/src/nouveau/vulkan/nvk_cmd_draw.c
+@@ -278,8 +278,6 @@
+     * dEQP-VK.subgroups.vote.frag_helper.subgroupallequal_bvec2_fragment will
+     * occasionally fail.
+     */
+-   /* Horizon does not expose the private-register MME path. */
+-#ifndef HAVE_SWITCH_PLATFORM
+    if (pdev->info.cls_eng3d >= MAXWELL_B) {
+       unsigned reg = get_sm_disp_ctrl_reg(&pdev->info);
+       P_1INC(p, NV9097, CALL_MME_MACRO(NVK_MME_SET_PRIV_REG));
+@@ -287,7 +285,6 @@
+       P_INLINE_DATA(p, BITFIELD_BIT(3));
+       P_INLINE_DATA(p, reg);
+    }
+-#endif
+ 
+    /* Disable Out Of Range Address exceptions
+     *
